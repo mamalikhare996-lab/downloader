@@ -1,0 +1,4 @@
+requests==2.32.3
+yt-dlp[default,curl-cffi]==2026.11.23
+pillow==11.3.0
+bgutil-ytdlp-pot-provider==2.0.2
