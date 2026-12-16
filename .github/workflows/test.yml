@@ -13,13 +13,15 @@ permissions:
 jobs:
   run-bot:
     runs-on: ubuntu-latest
+
     container:
       image: python:3.12-slim
-    timeout-minutes: 350
 
     services:
       pot:
         image: brainicism/bgutil-ytdlp-pot-provider:latest
+
+    timeout-minutes: 350
 
     env:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
@@ -27,36 +29,53 @@ jobs:
       MAX_UPLOAD_MB: "45"
       TMP_DIR: data/tmp
       DB_PATH: data/dl.db
+      PYTHONUNBUFFERED: "1"
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Install system packages
         run: |
           apt-get update
           apt-get install -y ffmpeg ca-certificates
+          rm -rf /var/lib/apt/lists/*
 
       - name: Install Python requirements
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          python -m pip install -r requirements.txt
+
+      - name: Show repository structure
+        run: |
+          pwd
+          ls -la
+          find . -maxdepth 3 -type f | sort | head -200
 
       - name: Validate configuration
         run: |
-          test -n "$TELEGRAM_BOT_TOKEN"
-          test "$OWNER_ID" -gt 0
+          if [ -z "$TELEGRAM_BOT_TOKEN" ]; then
+            echo "TELEGRAM_BOT_TOKEN secret is missing"
+            exit 1
+          fi
+
+          if ! [[ "$OWNER_ID" =~ ^[0-9]+$ ]] || [ "$OWNER_ID" -le 0 ]; then
+            echo "OWNER_ID secret is missing or invalid"
+            exit 1
+          fi
+
           echo "Configuration OK"
 
-      - name: Check Python files
+      - name: Check Python syntax
         run: |
-          python -m py_compile app/*.py
+          python -m py_compile *.py
           echo "Python syntax OK"
 
       - name: Start Instagram downloader bot
         run: |
           mkdir -p data/tmp
-          PYTHONPATH=app python -u -c "
+
+          PYTHONPATH=. python -u -c "
           import store
           store.init()
           store.set_setting('adult_enabled', '0')
