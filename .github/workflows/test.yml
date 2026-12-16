@@ -53,6 +53,7 @@ jobs:
           find . -maxdepth 3 -type f | sort | head -200
 
       - name: Validate configuration
+        shell: bash
         run: |
           if [ -z "$TELEGRAM_BOT_TOKEN" ]; then
             echo "TELEGRAM_BOT_TOKEN secret is missing"
